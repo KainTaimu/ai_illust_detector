@@ -19,14 +19,16 @@ class DetectionResults:
 
 @dataclass
 class DetectionResult:
-    file: str | Image.Image | None
     real_score: float
     ai_score: float
+    file: str | None = None
 
 
 class AiDetector:
     @abstractmethod
-    def detect(self, file: str | list[str]) -> DetectionResults:
+    def detect(
+        self, file: str | list[str] | Image.Image | list[Image.Image]
+    ) -> DetectionResults:
         pass
 
 
@@ -82,7 +84,9 @@ class AiDetectorLegekka(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            return DetectionResult(file, real_score, ai_score)
+            if isinstance(file, Image.Image | None):
+                return DetectionResult(real_score, ai_score)
+            return DetectionResult(real_score, ai_score, file)
 
         except Exception as ex:
             raise ex
@@ -140,7 +144,9 @@ class AiDetectorSaltacc(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            return DetectionResult(file, real_score, ai_score)
+            if isinstance(file, Image.Image | None):
+                return DetectionResult(real_score, ai_score)
+            return DetectionResult(real_score, ai_score, file)
 
         except Exception as ex:
             raise ex
@@ -193,7 +199,9 @@ class AiDetectorDeepfakeDet(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            return DetectionResult(file, 1 - ai_score, ai_score)
+            if isinstance(file, Image.Image | None):
+                return DetectionResult(1 - ai_score, ai_score)
+            return DetectionResult(1 - ai_score, ai_score, file)
 
         except Exception as ex:
             raise ex
@@ -204,3 +212,12 @@ DETECTORS = {
     "saltacc": AiDetectorSaltacc,
     "deepfakedet": AiDetectorDeepfakeDet,
 }
+
+
+def parse_mode(s: str) -> AiDetector:
+    s = s.lower()
+    if s not in DETECTORS:
+        raise ValueError(
+            f'unknown mode "{s}". must be one of [{','.join(DETECTORS.keys())}]'
+        )
+    return DETECTORS[s]()

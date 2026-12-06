@@ -4,6 +4,7 @@ from dataclasses import asdict
 from ai_illust_detector.ai_detector import *
 from ai_illust_detector.aggregation_methods import *
 from ai_illust_detector.cli import run
+from ai_illust_detector.server import run_server
 import json
 import sys
 import argparse
@@ -30,11 +31,18 @@ def main() -> None:
         action="store_true",
         help="run as webserver. send base64 encoded images to /detect endpoint",
     )
-    parser.add_argument("files", nargs="+")
+    files_action = parser.add_argument("files", nargs="*")
     args = parser.parse_args()
 
     if args.server:
+        run_server(mode=args.mode)
         return
+
+    if len(args.files) == 0:
+        formatter = parser._get_formatter()
+        formatter.add_argument(files_action)
+        print(formatter.format_help().strip())
+        exit(2)
 
     cli.run(
         mode=args.mode, ensemble_aggregation=args.ensemble_aggregation, files=args.files

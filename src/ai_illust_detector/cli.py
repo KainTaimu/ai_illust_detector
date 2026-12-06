@@ -31,24 +31,6 @@ def __ensemble(
     return results
 
 
-def __parse_mode(s: str) -> AiDetector:
-    s = s.lower()
-    if s not in DETECTORS:
-        raise ValueError(
-            f'unknown mode "{s}". must be one of [{','.join(DETECTORS.keys())}]'
-        )
-    return DETECTORS[s]()
-
-
-def __parse_aggr_method(s: str) -> Callable[list[float], float]:
-    s = s.lower()
-    if s not in AGGREGATION_METHOD:
-        raise ValueError(
-            f'unknown aggregation method "{s}". must be one of [{','.join(AGGREGATION_METHOD.keys())}]'
-        )
-    return AGGREGATION_METHOD[s]
-
-
 def detect_ensemble(
     files: list[str],
     aggr_method: Callable[list[float], float],
@@ -83,11 +65,11 @@ def run(**kwargs) -> None:
     results: DetectionResults
     if "+" in mode:
         modes = mode.split("+")
-        detectors = [__parse_mode(x) for x in modes]
-        aggr = __parse_aggr_method(aggr_method)
+        detectors = [parse_mode(x) for x in modes]
+        aggr = parse_aggr_method(aggr_method)
         results = detect_ensemble(files, aggr, detectors)
     else:
-        detector = __parse_mode(mode)
+        detector = parse_mode(mode)
         results = detect_single(files, detector)
 
     if sys.stdout.isatty():

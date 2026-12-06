@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from enum import Enum, auto
 import numpy as np
 
@@ -34,3 +35,12 @@ AGGREGATION_METHOD = {
     "geomean": __calc_geometric_mean,
     "logodds": __calc_log_odds,
 }
+
+
+def parse_aggr_method(s: str) -> Callable[list[float], float]:
+    s = s.lower()
+    if s not in AGGREGATION_METHOD:
+        raise ValueError(
+            f'unknown aggregation method "{s}". must be one of [{','.join(AGGREGATION_METHOD.keys())}]'
+        )
+    return AGGREGATION_METHOD[s]
