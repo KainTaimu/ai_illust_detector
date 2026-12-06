@@ -26,9 +26,7 @@ class DetectionResult:
 
 class AiDetector:
     @abstractmethod
-    def detect(
-        self, file: str | list[str] | Image.Image | list[Image.Image]
-    ) -> DetectionResults:
+    def detect(self, file: str | list[str]) -> DetectionResults:
         pass
 
 
