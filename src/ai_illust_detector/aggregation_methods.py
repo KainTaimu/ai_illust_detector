@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from enum import Enum, auto
+
 import numpy as np
 
 

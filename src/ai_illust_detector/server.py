@@ -1,15 +1,16 @@
-from dataclasses import asdict
-from PIL.ImageFile import ImageFile
-from ai_illust_detector import AiDetector, parse_mode
-import io
-from PIL import Image
-from PIL import UnidentifiedImageError
-import binascii
 import base64
+import binascii
+import io
 import json
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from dataclasses import asdict
 from functools import partial
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from PIL import Image, UnidentifiedImageError
+from PIL.ImageFile import ImageFile
 from rich import print
+
+from ai_illust_detector import AiDetector, parse_mode
 
 
 class DetectHandler(BaseHTTPRequestHandler):

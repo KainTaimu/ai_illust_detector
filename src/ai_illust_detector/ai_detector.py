@@ -1,14 +1,15 @@
-from sympy.polys.subresultants_qq_zz import res
-from abc import abstractmethod
 import json
+from abc import abstractmethod
 from dataclasses import dataclass
 from typing import Any, TypeIs
-from PIL import Image
+
 import torch
+from PIL import Image
+from sympy.polys.subresultants_qq_zz import res
 from transformers import (
-    pipeline,
     AutoImageProcessor,
     AutoModelForImageClassification,
+    pipeline,
 )
 
 

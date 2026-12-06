@@ -1,14 +1,16 @@
-from enum import Enum, auto
-from collections.abc import Callable
-from dataclasses import asdict
-from ai_illust_detector.ai_detector import *
-from ai_illust_detector.aggregation_methods import *
-from ai_illust_detector.cli import run
-from ai_illust_detector.server import run_server
+import argparse
 import json
 import sys
-import argparse
+from collections.abc import Callable
+from dataclasses import asdict
+from enum import Enum, auto
+
 import numpy as np
+
+from ai_illust_detector.aggregation_methods import *
+from ai_illust_detector.ai_detector import *
+from ai_illust_detector.cli import run
+from ai_illust_detector.server import run_server
 
 
 def main() -> None:
