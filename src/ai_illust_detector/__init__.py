@@ -1,5 +1,6 @@
-from json import dumps
-from ai_illust_detector.ai_detector import AiDetectorBroad
+from dataclasses import asdict
+from ai_illust_detector.ai_detector import AiDetectorBroad, AiDetectorFine
+import json
 import sys
 
 
@@ -15,5 +16,5 @@ def main() -> None:
             print("\033[1;31m")
         else:
             print("\033[1;32m")
-        print(result)
+        print(json.dumps(asdict(result), indent=4))
         print("\033[0m")

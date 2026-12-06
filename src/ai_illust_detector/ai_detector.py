@@ -7,46 +7,11 @@ import torch
 from transformers import pipeline, ViTForImageClassification, ViTImageProcessor
 
 
+@dataclass
 class DetectionResult:
-    def __init__(
-        self,
-        file: str | Image.Image | None,
-        result: list[dict[str, Any]],
-    ):
-        if len(result) == 0:
-            raise ValueError()
-        try:
-            self.file = file
-
-            real = next((x for x in result if x.get("label") == "real"))
-            if isinstance(real, dict):
-                real_score = real.get("score")
-            ai = next((x for x in result if x.get("label") == "ai"))
-            if isinstance(ai, dict):
-                ai_score = ai.get("score")
-
-            if not isinstance(real_score, float):
-                raise ValueError(f"expected float. got {type(real_score)}")
-            if not isinstance(ai_score, float):
-                raise ValueError(f"expected float. got {type(ai_score)}")
-
-            self.real_score = real_score
-            self.ai_score = ai_score
-
-        except Exception as ex:
-            raise ex
-
-    def __repr__(self):
-        return json.dumps(self.to_dict())
-
-    def __str__(self):
-        return json.dumps(self.to_dict(), indent=4)
-
-    def to_dict(self):
-        return {
-            "file": self.file,
-            "result": {"real": self.real_score, "ai": self.ai_score},
-        }
+    file: str | Image.Image | None
+    real_score: float
+    ai_score: float
 
 
 class AiDetector:
@@ -72,11 +37,11 @@ class AiDetectorBroad(AiDetector):
             if isinstance(file, str | Image.Image):
                 results = self.__detector(file)
                 if self.__verify(results):
-                    return [DetectionResult(file, results)]
+                    return [self.__parse(file, results)]
             elif isinstance(file, list):
                 results = self.__detector(file)
                 if not self.__verify(results):
-                    return [DetectionResult(file[i], x) for i, x in enumerate(results)]
+                    return [self.__parse(file[i], x) for i, x in enumerate(results)]
             raise ValueError("file not supported")
         except Exception as ex:
             raise ex
@@ -86,6 +51,31 @@ class AiDetectorBroad(AiDetector):
         val: list[dict[str, Any]] | list[list[dict[str, Any]]],
     ) -> TypeIs[list[dict]]:
         return len(val) == 0 or isinstance(val[0], dict)
+
+    @staticmethod
+    def __parse(
+        file: str | Image.Image | None,
+        result: list[dict[str, Any]],
+    ) -> DetectionResult:
+        if len(result) == 0:
+            raise ValueError()
+        try:
+            real = next((x for x in result if x.get("label") == "real"))
+            if isinstance(real, dict):
+                real_score = real.get("score")
+            ai = next((x for x in result if x.get("label") == "ai"))
+            if isinstance(ai, dict):
+                ai_score = ai.get("score")
+
+            if not isinstance(real_score, float):
+                raise ValueError(f"expected float. got {type(real_score)}")
+            if not isinstance(ai_score, float):
+                raise ValueError(f"expected float. got {type(ai_score)}")
+
+            return DetectionResult(file, real_score, ai_score)
+
+        except Exception as ex:
+            raise ex
 
 
 class AiDetectorFine(AiDetector):
@@ -116,8 +106,11 @@ class AiDetectorFine(AiDetector):
 
     def __process(self, file: str | Image.Image) -> DetectionResult:
         img = file if isinstance(file, Image.Image) else Image.open(file)
+        img = img.convert("RGB")
+
         inputs = self.__processor(img, return_tensors="pt")
         outputs = self.__model(**inputs)
+
         ai_prob = torch.sigmoid(outputs.logits).item()
 
-        return DetectionResult(file)
+        return DetectionResult(file, 1 - ai_prob, ai_prob)
