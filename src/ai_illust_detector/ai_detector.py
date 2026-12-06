@@ -1,10 +1,15 @@
+from sympy.polys.subresultants_qq_zz import res
 from abc import abstractmethod
 import json
 from dataclasses import dataclass
 from typing import Any, TypeIs
 from PIL import Image
 import torch
-from transformers import pipeline, ViTForImageClassification, ViTImageProcessor
+from transformers import (
+    pipeline,
+    AutoImageProcessor,
+    AutoModelForImageClassification,
+)
 
 
 @dataclass
@@ -22,7 +27,7 @@ class AiDetector:
         pass
 
 
-class AiDetectorBroad(AiDetector):
+class AiDetectorLegekka(AiDetector):
     def __init__(self):
         self.__detector = pipeline(
             task="image-classification",
@@ -78,39 +83,108 @@ class AiDetectorBroad(AiDetector):
             raise ex
 
 
-class AiDetectorFine(AiDetector):
+class AiDetectorSaltacc(AiDetector):
     def __init__(self):
-        self.__model = ViTForImageClassification.from_pretrained(
-            "buildborderless/CommunityForensics-DeepfakeDet-ViT"
-        )
-        self.__processor = ViTImageProcessor.from_pretrained(
-            "buildborderless/CommunityForensics-DeepfakeDet-ViT"
+        self.__detector = pipeline(
+            task="image-classification",
+            model="saltacc/anime-ai-detect",
+            device=0 if torch.cuda.is_available() else -1,
         )
 
     def detect(
         self, file: str | list[str] | Image.Image | list[Image.Image]
     ) -> list[DetectionResult]:
         try:
-            if isinstance(file, str):
-                img = Image.open(file)
-                return [self.__process(img)]
+            if isinstance(file, str | Image.Image):
+                results = self.__detector(file)
+                if self.__verify(results):
+                    return [self.__parse(file, results)]
             elif isinstance(file, list):
-                results = []
-                for path in file:
-                    results.append(self.__process(path))
-
-                return results
+                results = self.__detector(file)
+                if not self.__verify(results):
+                    return [self.__parse(file[i], x) for i, x in enumerate(results)]
             raise ValueError("file not supported")
         except Exception as ex:
             raise ex
 
-    def __process(self, file: str | Image.Image) -> DetectionResult:
-        img = file if isinstance(file, Image.Image) else Image.open(file)
-        img = img.convert("RGB")
+    @staticmethod
+    def __verify(
+        val: list[dict[str, Any]] | list[list[dict[str, Any]]],
+    ) -> TypeIs[list[dict]]:
+        return len(val) == 0 or isinstance(val[0], dict)
 
-        inputs = self.__processor(img, return_tensors="pt")
-        outputs = self.__model(**inputs)
+    @staticmethod
+    def __parse(
+        file: str | Image.Image | None,
+        result: list[dict[str, Any]],
+    ) -> DetectionResult:
+        if len(result) == 0:
+            raise ValueError()
+        try:
+            real = next((x for x in result if x.get("label") == "human"))
+            if isinstance(real, dict):
+                real_score = real.get("score")
+            ai = next((x for x in result if x.get("label") == "ai"))
+            if isinstance(ai, dict):
+                ai_score = ai.get("score")
 
-        ai_prob = torch.sigmoid(outputs.logits).item()
+            if not isinstance(real_score, float):
+                raise ValueError(f"expected float. got {type(real_score)}")
+            if not isinstance(ai_score, float):
+                raise ValueError(f"expected float. got {type(ai_score)}")
 
-        return DetectionResult(file, 1 - ai_prob, ai_prob)
+            return DetectionResult(file, real_score, ai_score)
+
+        except Exception as ex:
+            raise ex
+
+
+class AiDetectorDeepfakeDet(AiDetector):
+    def __init__(self):
+        self.__detector = pipeline(
+            task="image-classification",
+            model="buildborderless/CommunityForensics-DeepfakeDet-ViT",
+            device=0 if torch.cuda.is_available() else -1,
+        )
+
+    def detect(
+        self, file: str | list[str] | Image.Image | list[Image.Image]
+    ) -> list[DetectionResult]:
+        try:
+            if isinstance(file, str | Image.Image):
+                results = self.__detector(file)
+                if self.__verify(results):
+                    return [self.__parse(file, results)]
+            elif isinstance(file, list):
+                results = self.__detector(file)
+                if not self.__verify(results):
+                    return [self.__parse(file[i], x) for i, x in enumerate(results)]
+            raise ValueError("file not supported")
+        except Exception as ex:
+            raise ex
+
+    @staticmethod
+    def __verify(
+        val: list[dict[str, Any]] | list[list[dict[str, Any]]],
+    ) -> TypeIs[list[dict]]:
+        return len(val) == 0 or isinstance(val[0], dict)
+
+    @staticmethod
+    def __parse(
+        file: str | Image.Image | None,
+        result: list[dict[str, Any]],
+    ) -> DetectionResult:
+        if len(result) == 0:
+            raise ValueError()
+        try:
+            ai = next((x for x in result if x.get("label") == "LABEL_0"))
+            if isinstance(ai, dict):
+                ai_score = ai.get("score")
+
+            if not isinstance(ai_score, float):
+                raise ValueError(f"expected float. got {type(ai_score)}")
+
+            return DetectionResult(file, 1 - ai_score, ai_score)
+
+        except Exception as ex:
+            raise ex
