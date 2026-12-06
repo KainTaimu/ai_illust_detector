@@ -22,7 +22,6 @@ class DetectionResults:
 class DetectionResult:
     real_score: float
     ai_score: float
-    file: str | None = None
 
 
 class AiDetector:
@@ -85,9 +84,7 @@ class AiDetectorLegekka(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            if isinstance(file, Image.Image | None):
-                return DetectionResult(real_score, ai_score)
-            return DetectionResult(real_score, ai_score, file)
+            return DetectionResult(real_score, ai_score)
 
         except Exception as ex:
             raise ex
@@ -145,9 +142,7 @@ class AiDetectorSaltacc(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            if isinstance(file, Image.Image | None):
-                return DetectionResult(real_score, ai_score)
-            return DetectionResult(real_score, ai_score, file)
+            return DetectionResult(real_score, ai_score)
 
         except Exception as ex:
             raise ex
@@ -202,7 +197,7 @@ class AiDetectorDeepfakeDet(AiDetector):
 
             if isinstance(file, Image.Image | None):
                 return DetectionResult(1 - ai_score, ai_score)
-            return DetectionResult(1 - ai_score, ai_score, file)
+            return DetectionResult(1 - ai_score, ai_score)
 
         except Exception as ex:
             raise ex

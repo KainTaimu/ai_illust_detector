@@ -28,33 +28,60 @@ class DetectHandler(BaseHTTPRequestHandler):
             self.send_error(400, "Empty request body")
             return
 
-        img: ImageFile
         try:
             raw_body = self.rfile.read(content_length).decode("utf-8")
             payload = json.loads(raw_body)
-            b64_string = payload["image"]
+            items = payload["images"]
+            if not isinstance(items, list):
+                raise ValueError("expected list of b64 images.")
 
-            if "," in b64_string:
-                b64_string = b64_string.split(",", 1)[1]
+            images = []
+            filenames = []
+            for item in items:
+                b64_str = item["data"] if isinstance(item, dict) else item
+                filename = (
+                    item.get("filename", None) if isinstance(item, dict) else None
+                )
 
-            image_bytes = base64.b64decode(b64_string, validate=True)
+                if "," in b64_str:
+                    b64_str = b64_str.split(",", 1)[1]
 
-            img = Image.open(io.BytesIO(image_bytes))
-            img.load()  # Force-load and validate pixel data immediately
+                image_bytes = base64.b64decode(b64_str, validate=True)
+
+                img = Image.open(io.BytesIO(image_bytes))
+                img.load()
+                images.append(img)
+                filenames.append(filename)
         except json.JSONDecodeError, KeyError:
-            self.send_error(400, "Expected JSON object with an 'image' key")
+            self.send_error(400, "Malformed request")
             return
         except binascii.Error:
             self.send_error(400, "Invalid Base64 string")
             return
         except UnidentifiedImageError:
-            self.send_error(400, "Decoded bytes are not a valid image")
+            self.send_error(400, "Image can't be open and identified")
             return
 
-        result = self.__detector.detect(img)
+        # Expecting detect to return results from images in order
+        result = self.__detector.detect(images)  # ty: ignore[invalid-argument-type]
 
-        # 4. Return JSON response
-        response_bytes = json.dumps(asdict(result)).encode("utf-8")
+        response = {"results": []}
+        for i, x in enumerate(result.results):
+            filename = filenames[i]
+            if filename is None:
+                response["results"].append(
+                    {"real_score": x.real_score, "ai_score": x.ai_score}
+                )
+            else:
+                response["results"].append(
+                    {
+                        "filename": filename,
+                        "real_score": x.real_score,
+                        "ai_score": x.ai_score,
+                    }
+                )
+
+        response_bytes = json.dumps(response).encode("utf-8")
 
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
