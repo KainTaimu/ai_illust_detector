@@ -35,11 +35,14 @@ def main() -> None:
         action="store_true",
         help="run as webserver. send base64 encoded images to /detect endpoint",
     )
+    parser.add_argument("--host", default="127.0.0.1", help="ip-address of the server")
+    parser.add_argument("--port", default=8080, help="port number of the server")
+
     files_action = parser.add_argument("files", nargs="*")
     args = parser.parse_args()
 
     if args.server:
-        run_server(mode=args.mode)
+        run_server(mode=args.mode, host=args.host, port=args.port)
         return
 
     if len(args.files) == 0:

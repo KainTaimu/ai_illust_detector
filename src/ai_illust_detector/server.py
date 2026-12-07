@@ -114,8 +114,8 @@ class DetectHandler(BaseHTTPRequestHandler):
 
 
 def run_server(**kwargs):
-    addr = "127.0.0.1"
-    port = 6767
+    addr = kwargs["host"]
+    port = kwargs["port"]
 
     mode: str = kwargs["mode"]
     detector = parse_mode(mode)
@@ -124,4 +124,4 @@ def run_server(**kwargs):
     print("=" * 67)
 
     handler = partial(DetectHandler, detector=detector)
-    HTTPServer(("127.0.0.1", port), handler).serve_forever()
+    HTTPServer((addr, port), handler).serve_forever()
