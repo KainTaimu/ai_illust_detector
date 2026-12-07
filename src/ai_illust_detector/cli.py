@@ -47,15 +47,27 @@ def detect_single(files: list[str], detector: AiDetector) -> DetectionResults:
     return detector.detect(files)
 
 
-def print_results(results: DetectionResults):
-    for result in results.results:
-        if result.ai_score < 0.4:
+def print_results(results: DetectionResults, filenames: list[str]):
+    with_filename = {
+        "results": [
+            {
+                "filename": filename,
+                "real_score": x.real_score,
+                "ai_score": x.ai_score,
+            }
+            for x, filename in zip(results.results, filenames, strict=True)
+        ]
+    }
+
+    for result in with_filename["results"]:
+        ai_score = float(result["ai_score"])
+        if ai_score < 0.4:
             print("\033[1;32m", end="")
-        elif result.ai_score < 0.6:
+        elif ai_score < 0.6:
             print("\033[1;33m", end="")
         else:
             print("\033[1;31m", end="")
-        print(json.dumps(asdict(result), indent=4, ensure_ascii=False))
+        print(json.dumps(result, indent=4, ensure_ascii=False))
         print("\033[0m", end="")
 
 
@@ -75,6 +87,6 @@ def run(**kwargs) -> None:
         results = detect_single(files, detector)
 
     if sys.stdout.isatty():
-        print_results(results)
+        print_results(results, files)
     else:
         print(json.dumps(asdict(results), indent=4, ensure_ascii=False))

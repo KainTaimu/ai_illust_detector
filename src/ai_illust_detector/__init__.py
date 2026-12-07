@@ -6,6 +6,7 @@ from dataclasses import asdict
 from enum import Enum, auto
 
 import numpy as np
+from transformers.utils.logging import disable_progress_bar
 
 from ai_illust_detector.aggregation_methods import *
 from ai_illust_detector.ai_detector import *
@@ -14,6 +15,7 @@ from ai_illust_detector.server import run_server
 
 
 def main() -> None:
+    disable_progress_bar()
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "-m",

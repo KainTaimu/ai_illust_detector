@@ -5,17 +5,22 @@ import json
 from dataclasses import asdict
 from functools import partial
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from itertools import batched
 
+from numpy.ma import isin
 from PIL import Image, UnidentifiedImageError
 from PIL.ImageFile import ImageFile
 from rich import print
 
-from ai_illust_detector import AiDetector, parse_mode
+from ai_illust_detector import AiDetector, DetectionResult, parse_mode
 
 
 class DetectHandler(BaseHTTPRequestHandler):
     def __init__(self, *args, detector: AiDetector, **kwargs):
         self.__detector = detector
+        self.__batch_size: int | None = kwargs.get("batch_size", None)
+        if isinstance(self.__batch_size, int) and self.__batch_size < 1:
+            raise ValueError("batch_size must be >= 1")
         super().__init__(*args, **kwargs)
 
     def do_POST(self):
@@ -65,21 +70,39 @@ class DetectHandler(BaseHTTPRequestHandler):
         # Expecting detect to return results from images in order
         result = self.__detector.detect(images)  # ty: ignore[invalid-argument-type]
 
-        response = {"results": []}
-        for i, x in enumerate(result.results):
-            filename = filenames[i]
-            if filename is None:
-                response["results"].append(
-                    {"real_score": x.real_score, "ai_score": x.ai_score}
-                )
-            else:
-                response["results"].append(
-                    {
-                        "filename": filename,
-                        "real_score": x.real_score,
-                        "ai_score": x.ai_score,
-                    }
-                )
+        if self.__batch_size is None:
+            response = {"results": []}
+            for x, filename in zip(result.results, filenames, strict=True):
+                if filename is None:
+                    response["results"].append(
+                        {"real_score": x.real_score, "ai_score": x.ai_score}
+                    )
+                else:
+                    response["results"].append(
+                        {
+                            "filename": filename,
+                            "real_score": x.real_score,
+                            "ai_score": x.ai_score,
+                        }
+                    )
+        else:
+            response = {"results": []}
+            for batch in batched(
+                zip(result.results, filenames, strict=True), self.__batch_size
+            ):
+                for x, filename in batch:
+                    if filename is None:
+                        response["results"].append(
+                            {"real_score": x.real_score, "ai_score": x.ai_score}
+                        )
+                    else:
+                        response["results"].append(
+                            {
+                                "filename": filename,
+                                "real_score": x.real_score,
+                                "ai_score": x.ai_score,
+                            }
+                        )
 
         response_bytes = json.dumps(response).encode("utf-8")
 
@@ -98,6 +121,7 @@ def run_server(**kwargs):
     detector = parse_mode(mode)
 
     print(f"Server started at {addr}:{port}")
+    print("=" * 67)
 
     handler = partial(DetectHandler, detector=detector)
     HTTPServer(("127.0.0.1", port), handler).serve_forever()

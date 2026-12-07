@@ -47,13 +47,11 @@ class AiDetectorLegekka(AiDetector):
             if isinstance(file, str | Image.Image):
                 results = self.__detector(file)
                 if self.__verify(results):
-                    return DetectionResults([self.__parse(file, results)])
+                    return DetectionResults([self.__parse(results)])
             elif isinstance(file, list):
                 results = self.__detector(file)
                 if not self.__verify(results):
-                    return DetectionResults(
-                        [self.__parse(file[i], x) for i, x in enumerate(results)]
-                    )
+                    return DetectionResults([self.__parse(x) for x in results])
             raise ValueError("file not supported")
         except Exception as ex:
             raise ex
@@ -66,7 +64,6 @@ class AiDetectorLegekka(AiDetector):
 
     @staticmethod
     def __parse(
-        file: str | Image.Image | None,
         result: list[dict[str, Any]],
     ) -> DetectionResult:
         if len(result) == 0:
@@ -105,13 +102,11 @@ class AiDetectorSaltacc(AiDetector):
             if isinstance(file, str | Image.Image):
                 results = self.__detector(file)
                 if self.__verify(results):
-                    return DetectionResults([self.__parse(file, results)])
+                    return DetectionResults([self.__parse(results)])
             elif isinstance(file, list):
                 results = self.__detector(file)
                 if not self.__verify(results):
-                    return DetectionResults(
-                        [self.__parse(file[i], x) for i, x in enumerate(results)]
-                    )
+                    return DetectionResults([self.__parse(x) for x in results])
             raise ValueError("file not supported")
         except Exception as ex:
             raise ex
@@ -124,7 +119,6 @@ class AiDetectorSaltacc(AiDetector):
 
     @staticmethod
     def __parse(
-        file: str | Image.Image | None,
         result: list[dict[str, Any]],
     ) -> DetectionResult:
         if len(result) == 0:
@@ -163,13 +157,11 @@ class AiDetectorDeepfakeDet(AiDetector):
             if isinstance(file, str | Image.Image):
                 results = self.__detector(file)
                 if self.__verify(results):
-                    return DetectionResults([self.__parse(file, results)])
+                    return DetectionResults([self.__parse(results)])
             elif isinstance(file, list):
                 results = self.__detector(file)
                 if not self.__verify(results):
-                    return DetectionResults(
-                        [self.__parse(file[i], x) for i, x in enumerate(results)]
-                    )
+                    return DetectionResults([self.__parse(x) for x in results])
             raise ValueError("file not supported")
         except Exception as ex:
             raise ex
@@ -182,7 +174,6 @@ class AiDetectorDeepfakeDet(AiDetector):
 
     @staticmethod
     def __parse(
-        file: str | Image.Image | None,
         result: list[dict[str, Any]],
     ) -> DetectionResult:
         if len(result) == 0:
@@ -195,8 +186,6 @@ class AiDetectorDeepfakeDet(AiDetector):
             if not isinstance(ai_score, float):
                 raise ValueError(f"expected float. got {type(ai_score)}")
 
-            if isinstance(file, Image.Image | None):
-                return DetectionResult(1 - ai_score, ai_score)
             return DetectionResult(1 - ai_score, ai_score)
 
         except Exception as ex:
