@@ -1,0 +1,10 @@
+.git
+.gitignore
+.ignore
+.venv
+.ruff_cache
+__pycache__
+*.py[cod]
+dist
+dev
+.env

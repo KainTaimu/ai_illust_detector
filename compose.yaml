@@ -1,0 +1,19 @@
+services:
+  ai-illust-detector:
+    build:
+      context: .
+      dockerfile: Containerfile
+      target: cpu
+    image: ai-illust-detector:cpu
+    init: true
+    ports:
+      - "0.0.0.0:8080:8080"
+    command: "${SERVER_ARGS:-}"
+    environment:
+      - HF_HOME=/cache/huggingface
+    volumes:
+      - hf_cache:/cache/huggingface
+    restart: unless-stopped
+
+volumes:
+  hf_cache:
