@@ -47,7 +47,9 @@ def detect_single(files: list[str], detector: AiDetector) -> DetectionResults:
     return detector.detect(files)
 
 
-def print_results(results: DetectionResults, filenames: list[str]):
+def print_results(
+    results: DetectionResults, filenames: list[str], low: float, med: float
+):
     with_filename = {
         "results": [
             {
@@ -61,9 +63,9 @@ def print_results(results: DetectionResults, filenames: list[str]):
 
     for result in with_filename["results"]:
         ai_score = float(result["ai_score"])
-        if ai_score < 0.4:
+        if ai_score < low:
             print("\033[1;32m", end="")
-        elif ai_score < 0.6:
+        elif ai_score < med:
             print("\033[1;33m", end="")
         else:
             print("\033[1;31m", end="")
@@ -75,6 +77,8 @@ def run(**kwargs) -> None:
     mode: str = kwargs["mode"]
     aggr_method: str = kwargs["ensemble_aggregation"]
     files = kwargs["files"]
+    likely_threshold = kwargs["likely_threshold"]
+    certainly_threshold = kwargs["certainly_threshold"]
 
     results: DetectionResults
     if "+" in mode:
@@ -87,6 +91,6 @@ def run(**kwargs) -> None:
         results = detect_single(files, detector)
 
     if sys.stdout.isatty():
-        print_results(results, files)
+        print_results(results, files, likely_threshold, certainly_threshold)
     else:
         print(json.dumps(asdict(results), indent=4, ensure_ascii=False))

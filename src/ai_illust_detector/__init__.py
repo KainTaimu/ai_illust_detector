@@ -24,6 +24,12 @@ def main() -> None:
         help=f"detection modes to use. to enable ensemble mode, combine detectors with +. [{','.join(DETECTORS.keys())}]",
     )
     parser.add_argument(
+        "-t",
+        "--threshold",
+        default="0.4,0.6",
+        help='threshold probability to consider if image is likely AI (yellow) or certainly AI (red). ["0.4,0.6"]',
+    )
+    parser.add_argument(
         "--ensemble-aggregation",
         choices=["average", "geomean", "logodds"],
         default="average",
@@ -51,6 +57,11 @@ def main() -> None:
         print(formatter.format_help().strip())
         exit(2)
 
+    likely_probability, certainly_probability = args.threshold.split(",")
     cli.run(
-        mode=args.mode, ensemble_aggregation=args.ensemble_aggregation, files=args.files
+        mode=args.mode,
+        ensemble_aggregation=args.ensemble_aggregation,
+        files=args.files,
+        likely_threshold=float(likely_probability),
+        certainly_threshold=float(certainly_probability),
     )
